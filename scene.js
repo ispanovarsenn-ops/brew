@@ -263,6 +263,8 @@ export async function createStage(canvas, { onSwipe } = {}) {
   const camState = { pos: V3(0, 1.5, 6), tgt: V3(0, 0.9, 0), pos2: V3(), tgt2: V3() };
   let firstFit = true;
   let pedScale = 1, pedTarget = 1;
+  let fitArea = null; // free screen area in px {top, bottom} given by the UI
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   function makeLiquid(v, kind) {
     const L = LIQ[kind];
@@ -293,7 +295,13 @@ export async function createStage(canvas, { onSwipe } = {}) {
     const box = v.box;
     const h = Math.max(box.max.y - Math.min(box.min.y, 0), 1.2);
     const cy = (box.max.y + Math.min(box.min.y, 0)) / 2;
-    const P = { home: [0.31, 0.41], dim: [0.31, 0.41], method: [0.27, 0.22], brew: [0.3, 0.42] }[m];
+    let P = { home: [0.31, 0.41], dim: [0.31, 0.41], method: [0.27, 0.22], brew: [0.3, 0.42] }[m];
+    const H = canvas.clientHeight || 1;
+    if (fitArea && m !== 'dim') {
+      // vessel + pedestal must sit inside the free area; perspective makes the pedestal rim reach lower
+      const region = Math.max(40, fitArea.bottom - fitArea.top) / H;
+      P = [region * 0.78, ((fitArea.top + fitArea.bottom) / 2) / H - region * 0.04];
+    }
     const aspect = camera.aspect;
     const fovR = THREE.MathUtils.degToRad(camera.fov);
     let V = h / P[0];
@@ -343,6 +351,7 @@ export async function createStage(canvas, { onSwipe } = {}) {
     if (cur) fitCamera(cur, m, camState);
     running = true; idleFrames = 0; loop();
   }
+  const setFitArea = area => { fitArea = area; if (cur) fitCamera(cur, mode, camState); running = true; loop(); };
   const setLevel = (v, instant) => { levelTarget = Math.max(0, Math.min(1, v)); if (instant) { level = levelTarget; liquidDirty = true; } };
   const setPour = on => { pour = on; };
   const setSteam = on => { steamOn = on; };
@@ -376,6 +385,7 @@ export async function createStage(canvas, { onSwipe } = {}) {
   /* ── loop ── */
   const clock = new THREE.Clock();
   let running = true, rafId = 0, idleFrames = 0;
+  const perf = { t: 0, n: 0 };
   function loop() {
     if (rafId) return;
     rafId = requestAnimationFrame(frame);
@@ -386,7 +396,7 @@ export async function createStage(canvas, { onSwipe } = {}) {
 
     // vessel swap
     if (swap < 1) {
-      swap = Math.min(1, swap + dt / 0.75);
+      swap = reduceMotion.matches ? 1 : Math.min(1, swap + dt / 0.75);
       const k = easeIO(swap);
       if (prev) {
         if (swapDir) { prev.group.position.x = -swapDir * 3.2 * k; prev.group.rotation.y += dt * 2; }
@@ -401,7 +411,7 @@ export async function createStage(canvas, { onSwipe } = {}) {
     if (!dragging) {
       rotVel *= 0.94;
       rotY += rotVel;
-      if (autoSpin && Math.abs(rotVel) < 0.002) rotY += dt * (mode === 'brew' ? 0.12 : 0.22);
+      if (autoSpin && !reduceMotion.matches && Math.abs(rotVel) < 0.002) rotY += dt * (mode === 'brew' ? 0.12 : 0.22);
     }
     if (cur) cur.group.rotation.y = rotY;
 
@@ -415,8 +425,9 @@ export async function createStage(canvas, { onSwipe } = {}) {
     }
 
     // camera
-    camState.pos.lerp(camState.pos2, Math.min(1, dt * 3));
-    camState.tgt.lerp(camState.tgt2, Math.min(1, dt * 3));
+    const camK = reduceMotion.matches ? 1 : Math.min(1, dt * 3);
+    camState.pos.lerp(camState.pos2, camK);
+    camState.tgt.lerp(camState.tgt2, camK);
     camera.position.copy(camState.pos); camera.lookAt(camState.tgt);
 
     // pedestal
@@ -435,6 +446,7 @@ export async function createStage(canvas, { onSwipe } = {}) {
       p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(t * 0.5 + i) * 0.0008);
     }
     p.needsUpdate = true;
+    dust.visible = !reduceMotion.matches;
 
     // steam
     const surf = cur?.surface ?? 0.5, topY = cur ? Math.max(cur.top, surf) : 1;
@@ -461,6 +473,17 @@ export async function createStage(canvas, { onSwipe } = {}) {
 
     renderer.render(scene, camera);
 
+    // adaptive resolution: if the phone can't keep ~45 fps, render fewer pixels
+    if (document.visibilityState === 'visible' && mode !== 'dim') {
+      perf.t += dt; perf.n++;
+      if (perf.n >= 90) {
+        const avg = perf.t / perf.n;
+        const dpr = renderer.getPixelRatio();
+        if (avg > 1 / 45 && dpr > 1) { renderer.setPixelRatio(Math.max(1, dpr - 0.25)); resize(); }
+        perf.t = 0; perf.n = 0;
+      }
+    }
+
     // save battery: stop rendering on dimmed screens
     if (mode === 'dim') { idleFrames++; if (idleFrames > 90) { running = false; return; } }
     if (running && document.visibilityState === 'visible') loop();
@@ -468,5 +491,5 @@ export async function createStage(canvas, { onSwipe } = {}) {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { clock.getDelta(); running = true; loop(); } });
 
   resize();
-  return { setMethod, setMode, setLevel, setPour, setSteam, get level() { return level; } };
+  return { setMethod, setMode, setLevel, setPour, setSteam, setFitArea, get level() { return level; } };
 }

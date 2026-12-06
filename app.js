@@ -131,6 +131,17 @@ function stageShow(m, dir = 0) {
   if (!stage || stageMethod === m.id) return;
   stage.setMethod(m, dir); stageMethod = m.id;
 }
+// tell the 3D stage which part of the screen is free between two UI elements
+let refit = null;
+function fitBetween(getTop, getBottom) {
+  refit = () => {
+    const t = getTop(), b = getBottom();
+    if (!t || !b) return;
+    stage?.setFitArea({ top: t.getBoundingClientRect().bottom + 8, bottom: b.getBoundingClientRect().top - 8 });
+  };
+  requestAnimationFrame(refit);
+}
+addEventListener('resize', () => refit && requestAnimationFrame(refit));
 const S = {
   mode: m => { stage?.setMode(m); document.body.classList.toggle('is-dim', m === 'dim'); },
   level: (v, i) => stage?.setLevel(v, i),
@@ -179,6 +190,7 @@ function renderHome() {
     ui.kind = b.dataset.kind; saveUI(); buzz(8); renderHome();
   });
 
+  fitBetween(() => $('.home-top'), () => $('#panel'));
   const dots = $$('.dots i');
   const show = (i, dir) => {
     idx = i; ui.idx[ui.kind] = i; saveUI();
@@ -265,6 +277,7 @@ function renderMethod(id) {
     <div class="sticky-cta"><a class="btn btn-crema btn-block" href="#/brew/${m.id}">${ICON.play}Start brewing</a></div>
   </section>`;
 
+  fitBetween(() => $('.method-bar'), () => $('.sheet-body'));
   const draw = () => {
     const r = recipe(m);
     S.level(0.25 + 0.17 * r.cups);
@@ -341,6 +354,7 @@ function renderBrew(id) {
     elNext = q('#bNext'), elTarget = q('#bTarget'), elTargetText = q('#bTargetText'), elMain = q('#bMain'),
     elReset = q('#bReset'), elSkip = q('#bSkip'), elLive = q('#bLive');
 
+  fitBetween(() => q('.brew-step'), () => q('#bClock'));
   let state = 'idle';
   let t0 = 0, offset = 0, raf = 0, curStep = -1, lock = null, cdTimer = 0, alive = true;
 
@@ -495,6 +509,7 @@ function renderBrew(id) {
         <button class="btn btn-crema" id="dSave">Save to journal</button>
         <button class="btn btn-glass" id="dSkip">Don't save</button>
       </div>`, (d, close) => {
+      fitBetween(() => q('.brew-top'), () => d);
       const rb = $$('.rating button', d);
       rb.forEach(b => b.addEventListener('click', () => {
         rating = +b.dataset.r; buzz(10);
@@ -502,7 +517,7 @@ function renderBrew(id) {
       }));
       const bal = $('#bal', d);
       $('#addNote', d).addEventListener('click', e => {
-        const ta = $('#noteF', d); ta.hidden = false; e.currentTarget.remove(); ta.focus();
+        const ta = $('#noteF', d); ta.hidden = false; e.currentTarget.remove(); ta.focus(); requestAnimationFrame(() => refit?.());
       });
       bal.addEventListener('input', () => { $('#tipT', d).textContent = T[bal.value]; bal.setAttribute('aria-valuetext', labels[bal.value]); buzz(5); });
       $('#dSave', d).addEventListener('click', () => {
@@ -647,7 +662,7 @@ function notFound() {
 
 /* ───────── router ───────── */
 function route() {
-  brewCleanup?.(); brewCleanup = null; homeSwipe = null;
+  brewCleanup?.(); brewCleanup = null; homeSwipe = null; refit = null; stage?.setFitArea(null);
   $$('.scrim, .sheet').forEach(n => n.remove());
   const h = location.hash.replace(/^#/, '') || '/';
   const [, a, b] = h.split('/');

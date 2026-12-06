@@ -1,5 +1,5 @@
 /* Brew service worker: offline shell + font cache */
-const VERSION = 'brew-v4';
+const VERSION = 'brew-v5';
 const SHELL = [
   './', './index.html', './styles.css', './data.js', './app.js', './scene.js', './manifest.webmanifest',
   './vendor/three/three.module.js', './vendor/three/addons/environments/RoomEnvironment.js',

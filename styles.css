@@ -3,7 +3,7 @@
   --bg: #120A07;
   --text: #F6ECE1;
   --text-2: rgba(246, 236, 225, .68);
-  --text-3: rgba(246, 236, 225, .46);
+  --text-3: rgba(246, 236, 225, .58);
   --line: rgba(255, 228, 200, .12);
   --line-2: rgba(255, 228, 200, .2);
   --glass: rgba(42, 26, 18, .46);
@@ -416,4 +416,17 @@ textarea.note:focus { outline: 2px solid var(--crema); outline-offset: 0; border
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* short phones (iPhone SE and similar): give the 3D stage room */
+@media (max-height: 720px) {
+  .home-top h1 { font-size: 26px; }
+  .home-top { gap: 8px 12px; }
+  .home-panel p { display: none; }
+  .home-panel .specs { margin-top: 12px; }
+  .brew-step h1 { font-size: 24px; }
+  .brew-step p { font-size: 14px; }
+  .clock-big { font-size: 72px; }
+  .target { margin-top: 8px; }
+  .brew-controls { margin-top: 12px; }
 }
