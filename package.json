@@ -1,0 +1,12 @@
+{
+  "name": "brew",
+  "version": "2.0.0",
+  "private": true,
+  "description": "3D coffee & tea brewing PWA: step-by-step timer, ratio scaling and a taste journal.",
+  "scripts": {
+    "start": "node serve.mjs"
+  },
+  "dependencies": {
+    "three": "0.165.0"
+  }
+}
