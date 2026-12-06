@@ -323,6 +323,7 @@ body.is-dim .stage { filter: blur(16px) brightness(.42) saturate(1.2); transform
 
 /* ───────── bottom sheets ───────── */
 .scrim { position: fixed; inset: 0; z-index: 60; background: rgba(8,4,2,.55); animation: fade .25s both; }
+.scrim.is-light { background: linear-gradient(to bottom, transparent 30%, rgba(8,4,2,.45)); }
 @keyframes fade { from { opacity: 0; } }
 .sheet {
   position: fixed; z-index: 61; left: 50%; bottom: 0; transform: translateX(-50%);

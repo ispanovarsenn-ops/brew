@@ -99,8 +99,8 @@ function toast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
 }
 
-function sheet(html, onMount) {
-  const scrim = document.createElement('div'); scrim.className = 'scrim';
+function sheet(html, onMount, { lightScrim = false } = {}) {
+  const scrim = document.createElement('div'); scrim.className = lightScrim ? 'scrim is-light' : 'scrim';
   const el = document.createElement('div'); el.className = 'sheet glass'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
   el.innerHTML = `<div class="grabber"></div>${html}`;
   const prevFocus = document.activeElement;
@@ -509,7 +509,8 @@ function renderBrew(id) {
         <button class="btn btn-crema" id="dSave">Save to journal</button>
         <button class="btn btn-glass" id="dSkip">Don't save</button>
       </div>`, (d, close) => {
-      fitBetween(() => q('.brew-top'), () => d);
+      fitBetween(() => q('.progress'), () => d);
+      d.addEventListener('animationend', () => refit?.(), { once: true }); // re-measure once the sheet has slid in
       const rb = $$('.rating button', d);
       rb.forEach(b => b.addEventListener('click', () => {
         rating = +b.dataset.r; buzz(10);
@@ -526,7 +527,7 @@ function renderBrew(id) {
         setTimeout(() => toast('Saved to journal'), 250);
       });
       $('#dSkip', d).addEventListener('click', () => { close(); leave(); });
-    });
+    }, { lightScrim: true }); // keep the finished cup visible above the sheet
   }
 
   setMain(); frame(); elMain.focus();
