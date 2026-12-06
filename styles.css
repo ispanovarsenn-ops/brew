@@ -64,9 +64,14 @@ body.is-dim .stage { filter: blur(16px) brightness(.42) saturate(1.2); transform
   position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
   background: var(--bg); transition: opacity .8s ease, visibility .8s;
 }
-.loader span { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--crema); animation: spin 1s linear infinite; }
-.loader.gone { opacity: 0; visibility: hidden; }
-@keyframes spin { to { transform: rotate(360deg); } }
+.loader { align-content: center; gap: 24px; --p: 0.08; }
+.loader-cup { width: 112px; height: 112px; overflow: visible; filter: drop-shadow(0 20px 40px rgba(201,130,58,.25)); }
+.loader-liquid { transform: translateY(calc(112px - var(--p) * 104px)); transition: transform .8s var(--ease-out); }
+.loader-wave { animation: loader-wave 2.4s linear infinite; }
+.loader-wave.back { animation-duration: 3.6s; animation-direction: reverse; opacity: .9; }
+@keyframes loader-wave { to { transform: translateX(-60px); } }
+.loader-word { font: 600 28px/1 var(--font-display); letter-spacing: -0.03em; color: var(--text); text-align: center; }
+.loader.gone { opacity: 0; visibility: hidden; transform: scale(1.04); transition: opacity .7s ease, visibility .7s, transform .7s var(--ease-out); }
 
 .app { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; min-height: 100dvh; pointer-events: none; }
 .app > * { pointer-events: auto; }
@@ -354,6 +359,9 @@ textarea.note { margin-top: 12px; width: 100%; min-height: 84px; resize: vertica
 textarea.note::placeholder { color: var(--text-3); }
 textarea.note:focus { outline: 2px solid var(--crema); outline-offset: 0; border-color: transparent; }
 .sheet-actions { display: grid; gap: 8px; margin-top: 20px; }
+.entry-meta { display: flex; align-items: center; gap: 12px; margin: -8px 0 4px; }
+.entry-meta .taste-tag { margin-top: 0; }
+.entry-meta .beans { padding-top: 0; }
 .kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0; }
 .kv div { padding: 12px; border-radius: 14px; background: rgba(255,236,214,.05); border: 1px solid var(--line); }
 .kv b { display: block; font: 600 18px var(--font-display); font-variant-numeric: tabular-nums; }

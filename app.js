@@ -597,8 +597,9 @@ function openEntry(id) {
   const m = byId[e.methodId];
   sheet(`<h2 class="display">${esc(m.name)}</h2>
     <p>${relDay(e.date)}, ${timeStr(e.date)}</p>
+    <div class="entry-meta">${e.rating ? beans(e.rating) : '<span class="muted">Not rated</span>'}<span class="taste-tag">${tasteTag(e.balance, m.kind)}</span></div>
     <div class="kv">
-      <div><b>${doseStr(e.dose)} g</b><span>${m.kind === 'tea' ? 'tea' : 'coffee'}</span></div>
+      <div><b>${doseStr(e.dose)}</b><span>g ${m.kind === 'tea' ? 'tea' : 'coffee'}</span></div>
       <div><b>${e.water}</b><span>ml water</span></div>
       <div><b>${fmt(e.time)}</b><span>time</span></div>
     </div>
@@ -680,17 +681,24 @@ function route() {
 addEventListener('hashchange', route);
 
 /* ───────── boot ───────── */
+const loaderEl = $('#loader');
+const setLoad = p => loaderEl.style.setProperty('--p', p);
 (async () => {
+  requestAnimationFrame(() => setLoad(0.2));
   try {
     await Promise.race([document.fonts.load('700 100px Unbounded'), new Promise(r => setTimeout(r, 2500))]);
+    setLoad(0.45);
     const { createStage } = await import('./scene.js');
+    setLoad(0.7);
     stage = await createStage($('#stage'), { onSwipe: d => homeSwipe?.(d) });
   } catch (err) {
     console.warn('3D unavailable', err);
     $('#stage').remove();
   }
   route();
-  requestAnimationFrame(() => setTimeout(() => $('#loader').classList.add('gone'), 250));
+  setLoad(1);
+  // let the cup fill up, then reveal the app
+  setTimeout(() => { loaderEl.classList.add('gone'); loaderEl.setAttribute('aria-hidden', 'true'); }, 650);
 })();
 
 // skip the service worker on localhost so edits show up immediately
