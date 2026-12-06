@@ -3,6 +3,14 @@
 A PWA brewing companion for coffee and tea: a real-time 3D glass stage, step-by-step timer, ratio scaling and a taste journal.
 Opens from a link, installs to the home screen and works offline. No build step.
 
+**Live:** https://ispanovarsenn-ops.github.io/brew/
+
+<p>
+  <img src="screenshots/02-home-v60.jpg" width="200">
+  <img src="screenshots/04-timer-v60.jpg" width="200">
+  <img src="screenshots/05-rate-cup.jpg" width="200">
+</p>
+
 ## Run locally
 
 ```bash
